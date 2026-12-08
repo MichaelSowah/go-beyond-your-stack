@@ -52,7 +52,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Elixir with Phoenix LiveView.
 - **Why:** LiveView gives an interactive UI with almost no JavaScript, and its state → re-render model is close to Flutter's, so the demo UI is cheap. The Phoenix generators produce idiomatic structure (contexts, schemas, tests), which matters because idiomatic code is judged. OTP makes the "LLM call fails" case natural to handle (timeouts, supervised tasks, `{:ok, _}`/`{:error, _}` with fallbacks). Trade-off: I accept learning a new runtime and functional style overnight, and I give up Rust's compiler as a safety net.
 - **Agent's role:** I asked Claude Code to read the starter repo and my hackathon dashboard and propose a plan. It compared Rust and Elixir for UI cost, idiomatic scoring and LLM failure handling and recommended Elixir; I agreed.
-- **Commits:** filled in as I go
+- **Commits:** `a3fcd51`
 - **Looking back:** _to fill in at the end_
 
 ---
@@ -66,7 +66,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `mix phx.new --database sqlite3 --no-mailer --no-dashboard --no-gettext`, with the challenge files under `priv/skills.json` and `docs/`.
 - **Why:** SQLite means `mix setup` is enough to run the app, with no database server. The full generator gives LiveView, core components, tests and the Phoenix `AGENTS.md` usage rules for the coding agent. Mailer, LiveDashboard and Gettext are not needed for the five capabilities. Trade-off: SQLite has weaker concurrency than Postgres, which doesn't matter for a single-user local service.
 - **Agent's role:** Claude Code installed Elixir and the Phoenix generator and ran it. I chose to keep the generated `AGENTS.md` and added a project `CLAUDE.md` that includes it, plus the hackathon rules (no secrets, decision trailers, no history rewrites).
-- **Commits:** filled in as I go
+- **Commits:** `a3fcd51`
 - **Looking back:** _to fill in at the end_
 
 ---

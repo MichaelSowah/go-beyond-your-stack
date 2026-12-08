@@ -38,7 +38,10 @@ Return `{:ok, value}` / `{:error, reason}` and use `with` for pipelines that can
 - **Decision log:** `.worklog/README.md`. Each real decision gets an ID (`D1`, `D2`, ...). Add the
   entry in the same commit as the first code that carries it out, or earlier.
 - **Commit trailers:** every commit that carries out a decision ends with `Decision: Dn` on its own
-  line (one line per decision).
+  line (one line per decision). Put all trailers in ONE final paragraph with no blank lines, the
+  `Co-Authored-By:` line first and the `Decision:` lines last, so the decision is the last line and
+  `git log --format='%(trailers:key=Decision)'` parses it.
+- After committing, add the short hash to that decision's **Commits** field in the log.
 - **Never squash, rebase, amend or force-push.** History must stay as it is.
 - No client code or client data, and no personal data, in the repo, examples or seeds.
 
