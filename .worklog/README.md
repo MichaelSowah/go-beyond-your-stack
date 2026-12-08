@@ -94,6 +94,20 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** a `goal_requirements` table with a `source` (`goal`, `prerequisite`, `manual`, `agent`) and an `excluded` flag. A pure `Goals` module turns a goal into requirements: role templates (names checked against the graph by a test), a stack skill, or skills mentioned in project text. Graph ancestors become level-2 prerequisites. A pure `Gaps.Analysis` computes the gap, prerequisites first.
 - **Why:** the user's edits survive a goal change (manual rows stay, removed skills stay removed), and the gap is explainable ("Node.js is a prerequisite of Next.js"). This rule-based path is also the fallback when the LLM is down; the LLM will add requirements with `source: agent` rather than replace this logic. Trade-off: project goals only find skills named in the text until the LLM is added.
 - **Agent's role:** Claude Code designed the requirement model and wrote the modules and tests. I set the goal types (role, stack, project) from the challenge brief.
+- **Commits:** `a0dfc9e`
+- **Looking back:** _to fill in at the end_
+
+---
+
+### D5. Rebuild paths from the gap, never touching finished steps
+
+- **When:** day 5
+- **Area:** architecture
+- **Context:** The progress check must say when a step is done, what comes next, and what happens when the path changes (goal edited, skill removed, skill learned elsewhere).
+- **Options considered:** regenerate the whole path on every change; patch the path by hand per event; rebuild pending steps from the current gap and diff them against the old ones.
+- **Choice:** one step per gap skill, in gap order. `Paths.rebuild_path/1` keeps done steps, deletes pending steps whose skill left the gap, updates kept ones, inserts new ones, and returns `added`, `removed`, `moved` and `kept` by name. Completing a step raises the learner's skill level, so profile, gap and path stay consistent.
+- **Why:** one rebuild function covers every kind of change, and its diff is exactly what the UI needs to explain the change. Kept steps keep their text, so LLM-written content is not thrown away by a reorder. Planning and diffing are pure (`Paths.Planner`) and unit-tested. Trade-off: one step per skill is coarse; a skill that needs a big jump is a single long step.
+- **Agent's role:** Claude Code wrote the planner, the rebuild and the tests. I chose that finishing a step should update the profile's skill level.
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
