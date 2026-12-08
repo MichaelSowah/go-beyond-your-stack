@@ -1,11 +1,5 @@
-# Script for populating the database. You can run it as:
+# Imports the challenge's skill graph. Safe to run more than once.
 #
 #     mix run priv/repo/seeds.exs
-#
-# Inside the script, you can read and write to any of your
-# repositories directly:
-#
-#     Pathfinder.Repo.insert!(%Pathfinder.SomeSchema{})
-#
-# We recommend using the bang functions (`insert!`, `update!`
-# and so on) as they will fail if something goes wrong.
+{:ok, count} = Pathfinder.Skills.import_graph()
+IO.puts("Skill graph: #{count} new skills imported")

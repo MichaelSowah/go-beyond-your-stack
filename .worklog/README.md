@@ -71,6 +71,20 @@ The first command should list the commits for that decision. The second should s
 
 ---
 
+### D3. Store the skill graph in the database, with custom skills
+
+- **When:** day 5
+- **Area:** data
+- **Context:** The graph in `skills.json` has no Rust, Elixir or Go frameworks, but goals like "learn Elixir" are the point of the challenge. Users also need to add skills that the graph lacks.
+- **Options considered:** load the JSON into a compile-time module and keep custom skills elsewhere; import the JSON into a `skills` table where custom skills live next to graph skills.
+- **Choice:** a `skills` table. Graph skills keep their JSON ids; custom skills get the next free id and `custom: true`. A pure `Skills.Graph` struct does ancestor walks and prerequisite ordering in memory.
+- **Why:** profiles, goals and path steps can all reference one table with real foreign keys, and custom skills behave exactly like graph skills. The import is idempotent and rejects bad entries or unknown parents. Trade-off: the graph must be seeded (`mix setup` does it) and test cases import it explicitly.
+- **Agent's role:** Claude Code proposed the design and wrote the schema, import and tests. I checked that the import uses the starter file unchanged.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
+---
+
 ## Anything else
 
 I started building on the last day, so this log covers one long session rather than five days. Decisions are logged when they are made, not reconstructed at the end.
