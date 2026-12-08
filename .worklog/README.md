@@ -1,0 +1,76 @@
+# Work log
+
+Record the decisions that shaped your solution, and why you made them. Pick real choices you had to weigh, not every small step. Judges and reviewers read this alongside your code, demo and agent files.
+
+Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
+
+## Linking decisions to your git history
+
+Every decision must be traceable in your commits. Follow these three rules:
+
+1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
+2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
+3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message:
+
+   ```
+   Add retry wrapper for outbound HTTP calls
+
+   Decision: D4
+   ```
+
+   A commit that carries out more than one decision gets one trailer line per decision.
+
+Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
+
+Check your links before you submit:
+
+```
+git log --grep="Decision: D4" --oneline
+git log --oneline -- .worklog/README.md
+```
+
+The first command should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
+
+## About your build
+
+| | |
+|---|---|
+| Stack you built in | Elixir (Phoenix 1.8 LiveView, Ecto + SQLite) |
+| Interface (API, CLI, UI, other) | Web UI (Phoenix LiveView) |
+| Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
+| LLM used in the agent feature | Claude via the Anthropic API (model choice logged as a later decision) |
+| Extensions built, if any | None yet |
+
+## Decisions
+
+### D1. Build in Elixir rather than Rust
+
+- **When:** day 5
+- **Area:** architecture
+- **Context:** My distance is "far", so the only allowed stacks are Rust and Elixir. My background is Flutter/Dart and JavaScript, and I started late, with about 12 hours left before the deadline.
+- **Options considered:** Rust (Axum, SQLx, server-rendered templates); Elixir (Phoenix LiveView, Ecto).
+- **Choice:** Elixir with Phoenix LiveView.
+- **Why:** LiveView gives an interactive UI with almost no JavaScript, and its state → re-render model is close to Flutter's, so the demo UI is cheap. The Phoenix generators produce idiomatic structure (contexts, schemas, tests), which matters because idiomatic code is judged. OTP makes the "LLM call fails" case natural to handle (timeouts, supervised tasks, `{:ok, _}`/`{:error, _}` with fallbacks). Trade-off: I accept learning a new runtime and functional style overnight, and I give up Rust's compiler as a safety net.
+- **Agent's role:** I asked Claude Code to read the starter repo and my hackathon dashboard and propose a plan. It compared Rust and Elixir for UI cost, idiomatic scoring and LLM failure handling and recommended Elixir; I agreed.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
+---
+
+### D2. Phoenix 1.8 generator with SQLite, no mailer or dashboard
+
+- **When:** day 5
+- **Area:** tooling, data
+- **Context:** I need a working, idiomatic Phoenix app quickly, that a reviewer can run locally with no extra services.
+- **Options considered:** PostgreSQL (Phoenix default) vs SQLite; a bare Mix project with Plug vs the full Phoenix generator.
+- **Choice:** `mix phx.new --database sqlite3 --no-mailer --no-dashboard --no-gettext`, with the challenge files under `priv/skills.json` and `docs/`.
+- **Why:** SQLite means `mix setup` is enough to run the app, with no database server. The full generator gives LiveView, core components, tests and the Phoenix `AGENTS.md` usage rules for the coding agent. Mailer, LiveDashboard and Gettext are not needed for the five capabilities. Trade-off: SQLite has weaker concurrency than Postgres, which doesn't matter for a single-user local service.
+- **Agent's role:** Claude Code installed Elixir and the Phoenix generator and ran it. I chose to keep the generated `AGENTS.md` and added a project `CLAUDE.md` that includes it, plus the hackathon rules (no secrets, decision trailers, no history rewrites).
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
+---
+
+## Anything else
+
+I started building on the last day, so this log covers one long session rather than five days. Decisions are logged when they are made, not reconstructed at the end.
