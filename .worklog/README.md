@@ -136,7 +136,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** four narrow features in `Pathfinder.Coach`: read skills from a bio, suggest extra skills for a goal, rewrite a step for this learner with a check question, and grade the learner's answer. Each asks for JSON that matches a schema (structured outputs), runs in a supervised task with a hard deadline, retries transient errors (429, 5xx, 529) twice, checks the output against the skill graph (unknown skills dropped, levels clamped), and falls back to the rules: keyword matching, the graph-only gap, the standard step text, and self-marking. A `Coach.Result` says whether the coach or the fallback answered and why, and every screen shows it. A header switch (or `LLM_FORCE_FAIL=1`) simulates an outage live.
 - **Why:** narrow features have outputs that can be checked, so a bad answer is caught instead of shown, and each has an obvious fallback. Raw HTTP through Req is what the Phoenix guidelines prefer and keeps the client to one small module; tests stub it with `Req.Test`, so the real request and error handling run in tests. Supervised tasks and `start_async` are the OTP way to keep a slow call away from the LiveView. Trade-off: no conversation with the coach, and grading by an LLM can be wrong, so a failed grade only gives feedback and the learner can still mark the step done.
 - **Agent's role:** Claude Code read the Claude API reference, wrote the client, the four features, the screens and the tests with a stubbed API, and checked the outage path in the browser.
-- **Commits:** _pending_
+- **Commits:** `bdbf096`
 - **Looking back:** _to fill in at the end_
 
 ---
