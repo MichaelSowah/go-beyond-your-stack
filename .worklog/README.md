@@ -108,7 +108,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** one step per gap skill, in gap order. `Paths.rebuild_path/1` keeps done steps, deletes pending steps whose skill left the gap, updates kept ones, inserts new ones, and returns `added`, `removed`, `moved` and `kept` by name. Completing a step raises the learner's skill level, so profile, gap and path stay consistent.
 - **Why:** one rebuild function covers every kind of change, and its diff is exactly what the UI needs to explain the change. Kept steps keep their text, so LLM-written content is not thrown away by a reorder. Planning and diffing are pure (`Paths.Planner`) and unit-tested. Trade-off: one step per skill is coarse; a skill that needs a big jump is a single long step.
 - **Agent's role:** Claude Code wrote the planner, the rebuild and the tests. I chose that finishing a step should update the profile's skill level.
-- **Commits:** filled in as I go
+- **Commits:** `e201560`
 - **Looking back:** _to fill in at the end_
 
 ---
