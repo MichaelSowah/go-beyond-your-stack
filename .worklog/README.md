@@ -122,7 +122,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `ProfileLive.Index`, `ProfileLive.Show` (skills and goal), `GapLive` and `PathLive`, each thin, all calling `Pathfinder.Learning`. Every `Learning` function changes one thing, rebuilds the path and returns the path diff, which a shared `path_changes` component shows.
 - **Why:** "change something, rebuild, report the diff" lives in one place instead of in three LiveViews, and the LLM coach can plug into the same functions later. Separate LiveViews keep each screen small and give each its own URL for the video. Collections use streams, as the Phoenix 1.8 guidelines require. Trade-off: some reloading of data after each event instead of fine-grained updates, which is fine at this size.
 - **Agent's role:** Claude Code built the screens and LiveView tests, then clicked through the flow in a browser (create learner, add skill, set role goal, remove a skill, finish a step) to check it.
-- **Commits:** filled in as I go
+- **Commits:** `f08f79f`
 - **Looking back:** _to fill in at the end_
 
 ---
