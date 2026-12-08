@@ -61,6 +61,8 @@ defmodule PathfinderWeb.CoreComponents do
       :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)}
       id={@id}
       phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
+      phx-hook=".AutoDismiss"
+      data-kind={@kind}
       role="alert"
       class="toast toast-bottom toast-end z-50"
       {@rest}
@@ -82,6 +84,20 @@ defmodule PathfinderWeb.CoreComponents do
         </button>
       </div>
     </div>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".AutoDismiss">
+      // Info messages close themselves after a few seconds, so they never sit on
+      // top of a button; errors stay until the user closes them.
+      export default {
+        mounted() { this.schedule() },
+        updated() { this.schedule() },
+        destroyed() { clearTimeout(this.timer) },
+        schedule() {
+          clearTimeout(this.timer)
+          if (this.el.dataset.kind !== "info") return
+          this.timer = setTimeout(() => this.el.click(), 6000)
+        }
+      }
+    </script>
     """
   end
 
