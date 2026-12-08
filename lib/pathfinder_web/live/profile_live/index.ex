@@ -22,7 +22,7 @@ defmodule PathfinderWeb.ProfileLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} coach_status={@coach_status}>
       <section class="space-y-2">
         <h1 class="text-3xl font-semibold tracking-tight">Where do you want to go next?</h1>
         <p class="max-w-2xl text-base-content/70">

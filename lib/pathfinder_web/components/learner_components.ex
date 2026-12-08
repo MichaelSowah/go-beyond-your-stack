@@ -185,10 +185,53 @@ defmodule PathfinderWeb.LearnerComponents do
     """
   end
 
+  @doc """
+  Says who produced a coach result. When the rule-based fallback was used, it
+  says so and why.
+  """
+  attr :result, Pathfinder.Coach.Result, default: nil
+  attr :id, :string, default: "coach-notice"
+  slot :inner_block, required: true
+
+  def coach_notice(assigns) do
+    ~H"""
+    <div
+      :if={@result}
+      id={@id}
+      class={[
+        "rounded-xl border p-4 text-sm",
+        if(@result.source == :agent,
+          do: "border-accent/40 bg-accent/5",
+          else: "border-warning/50 bg-warning/10"
+        )
+      ]}
+    >
+      <p class="font-medium" id={"#{@id}-source"}>
+        <%= if @result.source == :agent do %>
+          <.icon name="hero-sparkles-micro" class="size-4 text-accent" /> From the coach
+        <% else %>
+          <.icon name="hero-exclamation-triangle-micro" class="size-4 text-warning" />
+          Coach unavailable ({Pathfinder.Coach.describe_error(@result.error)}), so this uses the built-in rules
+        <% end %>
+      </p>
+      <div class="mt-1 text-base-content/80">{render_slot(@inner_block)}</div>
+    </div>
+    """
+  end
+
+  @doc "A small spinner for buttons waiting on the coach."
+  def coach_spinner(assigns) do
+    ~H"""
+    <.icon name="hero-arrow-path-micro" class="size-4 motion-safe:animate-spin" />
+    """
+  end
+
   @doc "Readable message for an error returned by `Pathfinder.Learning`."
   @spec error_message(term()) :: String.t()
   def error_message(:blank_skill_name), do: "Enter a skill name."
   def error_message(:no_goal), do: "Set a goal first."
+  def error_message(:no_bio), do: "Write a few sentences about yourself first."
+  def error_message(:blank_answer), do: "Write an answer first."
   def error_message(:not_found), do: "That skill is not part of the goal."
   def error_message({:unknown_role, _}), do: "Pick one of the listed roles."
   def error_message({:unknown_skill, name}), do: "Unknown skill: #{name}."

@@ -20,6 +20,7 @@ defmodule Pathfinder.Paths.Planner do
           title: String.t(),
           details: String.t(),
           done_criteria: String.t(),
+          check_question: String.t(),
           source: :rules
         }
 
@@ -43,6 +44,7 @@ defmodule Pathfinder.Paths.Planner do
       title: title(item),
       details: details(item.name, item.target_level),
       done_criteria: done_criteria(item.name, item.target_level),
+      check_question: check_question(item.name),
       source: :rules
     }
   end
@@ -85,6 +87,11 @@ defmodule Pathfinder.Paths.Planner do
   defp done_criteria(name, _target),
     do:
       "You can build a tested feature with #{name} on your own and review someone else's #{name} code."
+
+  @doc "The rule-based check question for a skill."
+  def check_question(name),
+    do:
+      "In a few sentences: what problem does #{name} solve, and what did you build or practise with it?"
 
   @doc """
   Compares the pending skills of the old path with the new path.

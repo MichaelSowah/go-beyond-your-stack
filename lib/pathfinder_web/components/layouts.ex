@@ -31,6 +31,10 @@ defmodule PathfinderWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :coach_status, :atom,
+    default: nil,
+    doc: "the LLM coach status, shown with a switch to simulate an outage"
+
   slot :inner_block, required: true
 
   def app(assigns) do
@@ -44,9 +48,35 @@ defmodule PathfinderWeb.Layouts do
           <span class="font-semibold tracking-tight">Pathfinder</span>
         </.link>
         <div class="flex items-center gap-3">
-          <span class="hidden sm:inline text-xs text-base-content/60">
-            Learning paths into an unfamiliar stack
-          </span>
+          <button
+            :if={@coach_status}
+            type="button"
+            id="coach-status"
+            phx-click="toggle_coach_outage"
+            title="Click to simulate an LLM outage or end it"
+            class={[
+              "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition hover:shadow-sm",
+              case @coach_status do
+                :ready -> "border-success/40 text-success"
+                :outage -> "border-error/40 bg-error/10 text-error"
+                :not_configured -> "border-warning/40 text-warning"
+              end
+            ]}
+          >
+            <span class={[
+              "size-2 rounded-full",
+              case @coach_status do
+                :ready -> "bg-success"
+                :outage -> "bg-error animate-pulse"
+                :not_configured -> "bg-warning"
+              end
+            ]} />
+            {case @coach_status do
+              :ready -> "Coach online"
+              :outage -> "Coach offline (simulated)"
+              :not_configured -> "Coach: no API key"
+            end}
+          </button>
           <.theme_toggle />
         </div>
       </div>

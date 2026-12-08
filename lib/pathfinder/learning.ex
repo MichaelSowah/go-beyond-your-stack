@@ -4,7 +4,10 @@ defmodule Pathfinder.Learning do
   then rebuilds the learning path so the three always agree, and returns what
   changed in the path.
   """
-  alias Pathfinder.{Gaps, Paths, Profiles, Skills}
+  alias Pathfinder.{Coach, Gaps, Paths, Profiles, Skills}
+  alias Pathfinder.Coach.Result
+  alias Pathfinder.Goals.Roles
+  alias Pathfinder.Paths.Step
   alias Pathfinder.Profiles.Profile
 
   @type result ::
@@ -84,4 +87,130 @@ defmodule Pathfinder.Learning do
 
   defp blank_to(value, default) when value in [nil, ""], do: default
   defp blank_to(value, _default), do: value
+
+  ## Coach features. Each returns the coach's `Result` so the UI can say whether
+  ## the LLM or the rule-based fallback produced it.
+
+  @doc """
+  Lets the coach read the bio and adds the skills it finds. Skills already in the
+  profile are left as the learner entered them.
+  """
+  @spec import_skills_from_bio(Profile.t()) ::
+          {:ok, %{result: Result.t(), added: [String.t()], changes: Paths.named_changes()}}
+          | {:error, term()}
+  def import_skills_from_bio(%Profile{bio: bio}) when bio in [nil, ""], do: {:error, :no_bio}
+
+  def import_skills_from_bio(%Profile{} = profile) do
+    result = Coach.import_skills(profile.bio, Skills.graph())
+    existing = Profiles.skill_levels(profile.id)
+    new_skills = Enum.reject(result.value.skills, &Map.has_key?(existing, &1.skill_id))
+
+    with :ok <- put_all(profile, new_skills),
+         {:ok, %{changes: changes}} <- replan(profile) do
+      {:ok, %{result: result, added: Enum.map(new_skills, & &1.name), changes: changes}}
+    end
+  end
+
+  defp put_all(profile, skills) do
+    Enum.reduce_while(skills, :ok, fn skill, :ok ->
+      case Profiles.put_skill(profile, Map.take(skill, [:skill_id, :level, :years])) do
+        {:ok, _} -> {:cont, :ok}
+        {:error, changeset} -> {:halt, {:error, changeset}}
+      end
+    end)
+  end
+
+  @doc "Asks the coach which skills the goal needs beyond the graph-based ones, and adds them."
+  @spec suggest_goal_skills(Profile.t()) ::
+          {:ok, %{result: Result.t(), changes: Paths.named_changes()}} | {:error, term()}
+  def suggest_goal_skills(%Profile{goal_type: nil}), do: {:error, :no_goal}
+
+  def suggest_goal_skills(%Profile{} = profile) do
+    graph = Skills.graph()
+    required_ids = profile |> Gaps.list_requirements() |> Enum.map(& &1.skill_id)
+
+    result =
+      Coach.suggest_goal_skills(goal_text(profile), known_skills(profile), required_ids, graph)
+
+    with :ok <- add_suggestions(profile, result.value),
+         {:ok, %{changes: changes}} <- replan(profile) do
+      {:ok, %{result: result, changes: changes}}
+    end
+  end
+
+  defp add_suggestions(profile, suggestions) do
+    Enum.reduce_while(suggestions, :ok, fn suggestion, :ok ->
+      case Gaps.add_requirement(profile, suggestion.skill_id, suggestion.target_level, :agent) do
+        {:ok, _} -> {:cont, :ok}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
+  @doc "Lets the coach rewrite a pending step for this learner."
+  @spec personalise_step(Profile.t(), Step.t()) ::
+          {:ok, %{result: Result.t(), step: Step.t()}} | {:error, term()}
+  def personalise_step(%Profile{} = profile, %Step{} = step) do
+    result = Coach.write_step(step, goal_text(profile), known_skills(profile))
+
+    case result do
+      %Result{source: :agent, value: content} ->
+        with {:ok, step} <- Paths.update_step_content(step, content),
+             do: {:ok, %{result: result, step: step}}
+
+      %Result{source: :fallback} ->
+        {:ok, %{result: result, step: step}}
+    end
+  end
+
+  @doc """
+  Has the coach check an answer to the step's question. A passing answer
+  completes the step; otherwise the learner gets feedback.
+  """
+  @spec check_answer(Step.t(), String.t()) ::
+          {:ok, %{result: Result.t(), completed: Step.t() | nil, next: Step.t() | nil}}
+          | {:error, term()}
+  def check_answer(%Step{} = step, answer) do
+    case String.trim(answer || "") do
+      "" ->
+        {:error, :blank_answer}
+
+      answer ->
+        result = Coach.grade_answer(step, answer)
+
+        if result.value.passed == true do
+          with {:ok, %{step: done, next: next}} <- Paths.complete_step(step),
+               do: {:ok, %{result: result, completed: done, next: next}}
+        else
+          {:ok, %{result: result, completed: nil, next: nil}}
+        end
+    end
+  end
+
+  @doc "A plain-language description of the goal, for prompts."
+  @spec goal_text(Profile.t()) :: String.t()
+  def goal_text(%Profile{goal_type: :role, goal_target: key}) do
+    case Roles.fetch(key) do
+      {:ok, role} -> "Become a #{role.title}"
+      {:error, _} -> "Become a #{key}"
+    end
+  end
+
+  def goal_text(%Profile{goal_type: :stack, goal_target: name}), do: "Learn #{name}"
+
+  def goal_text(%Profile{goal_type: :project, goal_target: text}),
+    do: "Build this project: #{text}"
+
+  def goal_text(%Profile{}), do: "No goal set"
+
+  defp known_skills(%Profile{} = profile) do
+    graph = Skills.graph()
+
+    profile.id
+    |> Profiles.skill_levels()
+    |> Enum.map(fn {skill_id, level} ->
+      {Pathfinder.Skills.Graph.name(graph, skill_id), level}
+    end)
+    |> Enum.sort_by(fn {_name, level} -> -level end)
+  end
 end

@@ -38,7 +38,7 @@ The first command should list the commits for that decision. The second should s
 | Stack you built in | Elixir (Phoenix 1.8 LiveView, Ecto + SQLite) |
 | Interface (API, CLI, UI, other) | Web UI (Phoenix LiveView) |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
-| LLM used in the agent feature | Claude via the Anthropic API (model choice logged as a later decision) |
+| LLM used in the agent feature | Claude Opus 5.5 (`claude-opus-5-5`) via the Anthropic Messages API, called with Req (see D7) |
 | Extensions built, if any | None yet |
 
 ## Decisions
@@ -123,6 +123,20 @@ The first command should list the commits for that decision. The second should s
 - **Why:** "change something, rebuild, report the diff" lives in one place instead of in three LiveViews, and the LLM coach can plug into the same functions later. Separate LiveViews keep each screen small and give each its own URL for the video. Collections use streams, as the Phoenix 1.8 guidelines require. Trade-off: some reloading of data after each event instead of fine-grained updates, which is fine at this size.
 - **Agent's role:** Claude Code built the screens and LiveView tests, then clicked through the flow in a browser (create learner, add skill, set role goal, remove a skill, finish a step) to check it.
 - **Commits:** `f08f79f`
+- **Looking back:** _to fill in at the end_
+
+---
+
+### D7. LLM coach with a rule-based fallback for every feature
+
+- **When:** day 5
+- **Area:** agent feature, reliability
+- **Context:** The agent feature is judged when the LLM call fails too. Elixir has no official Anthropic SDK, and a slow call must never freeze a screen.
+- **Options considered:** a community Elixir SDK; raw HTTP with Req; one free-text "chat with your coach" box; several narrow features that each return validated JSON.
+- **Choice:** four narrow features in `Pathfinder.Coach`: read skills from a bio, suggest extra skills for a goal, rewrite a step for this learner with a check question, and grade the learner's answer. Each asks for JSON that matches a schema (structured outputs), runs in a supervised task with a hard deadline, retries transient errors (429, 5xx, 529) twice, checks the output against the skill graph (unknown skills dropped, levels clamped), and falls back to the rules: keyword matching, the graph-only gap, the standard step text, and self-marking. A `Coach.Result` says whether the coach or the fallback answered and why, and every screen shows it. A header switch (or `LLM_FORCE_FAIL=1`) simulates an outage live.
+- **Why:** narrow features have outputs that can be checked, so a bad answer is caught instead of shown, and each has an obvious fallback. Raw HTTP through Req is what the Phoenix guidelines prefer and keeps the client to one small module; tests stub it with `Req.Test`, so the real request and error handling run in tests. Supervised tasks and `start_async` are the OTP way to keep a slow call away from the LiveView. Trade-off: no conversation with the coach, and grading by an LLM can be wrong, so a failed grade only gives feedback and the learner can still mark the step done.
+- **Agent's role:** Claude Code read the Claude API reference, wrote the client, the four features, the screens and the tests with a stubbed API, and checked the outage path in the browser.
+- **Commits:** _pending_
 - **Looking back:** _to fill in at the end_
 
 ---

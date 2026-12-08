@@ -10,6 +10,7 @@ defmodule Pathfinder.Application do
     children = [
       PathfinderWeb.Telemetry,
       Pathfinder.Repo,
+      {Task.Supervisor, name: Pathfinder.TaskSupervisor},
       {Ecto.Migrator,
        repos: Application.fetch_env!(:pathfinder, :ecto_repos), skip: skip_migrations?()},
       {DNSCluster, query: Application.get_env(:pathfinder, :dns_cluster_query) || :ignore},

@@ -19,6 +19,7 @@ defmodule Pathfinder.Paths.Step do
     field :title, :string
     field :details, :string
     field :done_criteria, :string
+    field :check_question, :string
     field :source, Ecto.Enum, values: [:rules, :agent], default: :rules
     field :completed_at, :utc_datetime
 
@@ -42,12 +43,20 @@ defmodule Pathfinder.Paths.Step do
   @doc false
   def changeset(step, attrs) do
     step
-    |> cast(attrs, @fields)
+    |> cast(attrs, [:check_question | @fields])
     |> validate_required(@fields)
     |> validate_number(:position, greater_than: 0)
     |> validate_number(:est_hours, greater_than: 0)
     |> validate_length(:title, max: 200)
     |> foreign_key_constraint(:skill_id)
+  end
+
+  @doc "Replaces the step's text with the coach's version."
+  def coach_changeset(step, attrs) do
+    step
+    |> cast(attrs, [:details, :done_criteria, :check_question])
+    |> validate_required([:details, :done_criteria, :check_question])
+    |> put_change(:source, :agent)
   end
 
   @doc "Marks a step done now."

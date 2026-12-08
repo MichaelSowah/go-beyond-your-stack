@@ -24,6 +24,10 @@ defmodule PathfinderWeb.ProfileLive.Show do
      |> assign(:skill_names, Enum.map(Skills.list_skills(), & &1.name))
      |> assign(:changes, nil)
      |> assign(:goal_form, to_form(Profiles.change_goal(profile)))
+     |> assign(:details_form, to_form(Profiles.change_profile(profile)))
+     |> assign(:importing, false)
+     |> assign(:import_notice, nil)
+     |> assign(:imported, [])
      |> assign_skill_form()
      |> assign_profile(profile)}
   end
@@ -39,15 +43,68 @@ defmodule PathfinderWeb.ProfileLive.Show do
     assign(socket, :skill_form, to_form(params, as: :skill))
   end
 
-  defp reload(socket),
-    do: assign_profile(socket, Profiles.get_profile!(socket.assigns.profile.id))
+  defp reload(socket) do
+    profile = Profiles.get_profile!(socket.assigns.profile.id)
+
+    socket
+    |> assign(:details_form, to_form(Profiles.change_profile(profile)))
+    |> assign_profile(profile)
+  end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} coach_status={@coach_status}>
       <.learner_nav profile={@profile} active={:profile} />
       <.path_changes changes={@changes} profile={@profile} />
+
+      <section class="rounded-xl border border-base-300 p-5 space-y-3" id="about-section">
+        <div>
+          <h2 class="font-medium">About you</h2>
+          <p class="text-sm text-base-content/60">
+            A few sentences about your experience. The coach can read your skills from it.
+          </p>
+        </div>
+        <.form
+          for={@details_form}
+          id="details-form"
+          phx-change="validate_details"
+          phx-submit="save_details"
+        >
+          <.input
+            field={@details_form[:bio]}
+            type="textarea"
+            rows="3"
+            placeholder="e.g. Five years building Flutter apps, some Vue.js, comfortable with Git and REST APIs."
+          />
+          <div class="flex flex-wrap gap-2">
+            <.button class="btn btn-soft btn-sm" phx-disable-with="Saving…">Save</.button>
+            <button
+              type="button"
+              id="import-from-bio"
+              phx-click="import_from_bio"
+              disabled={@importing}
+              class="btn btn-accent btn-sm"
+            >
+              <%= if @importing do %>
+                <.coach_spinner /> The coach is reading…
+              <% else %>
+                <.icon name="hero-sparkles-micro" class="size-4" /> Import my skills with the coach
+              <% end %>
+            </button>
+          </div>
+        </.form>
+        <.coach_notice result={@import_notice} id="import-notice">
+          <%= if @imported == [] do %>
+            No new skills found.
+          <% else %>
+            Added {Enum.join(@imported, ", ")}. Check the levels below and adjust them if needed.
+          <% end %>
+          <span :if={ignored(@import_notice) != []} class="block text-base-content/60">
+            Not in the skill graph, so not added: {Enum.join(ignored(@import_notice), ", ")}.
+          </span>
+        </.coach_notice>
+      </section>
 
       <div class="grid gap-6 lg:grid-cols-2">
         <section class="rounded-xl border border-base-300 p-5 space-y-4" id="skills-section">
@@ -98,6 +155,7 @@ defmodule PathfinderWeb.ProfileLive.Show do
           <.form
             for={@skill_form}
             id="skill-form"
+            phx-change="change_skill"
             phx-submit="add_skill"
             class="grid grid-cols-6 gap-2 items-end"
           >
@@ -212,7 +270,45 @@ defmodule PathfinderWeb.ProfileLive.Show do
     "#{formatted} years"
   end
 
+  defp ignored(%{source: :agent, value: %{ignored: ignored}}), do: ignored
+  defp ignored(_result), do: []
+
   @impl true
+  # Tracking the typed values means that resetting the form after a save is a
+  # real change, so LiveView clears the inputs in the browser.
+  def handle_event("change_skill", %{"skill" => params}, socket) do
+    {:noreply, assign_skill_form(socket, params)}
+  end
+
+  def handle_event("validate_details", %{"profile" => params}, socket) do
+    form = socket.assigns.profile |> Profiles.change_profile(params) |> to_form(action: :validate)
+    {:noreply, assign(socket, :details_form, form)}
+  end
+
+  def handle_event("save_details", %{"profile" => params}, socket) do
+    case Profiles.update_profile(socket.assigns.profile, params) do
+      {:ok, _profile} -> {:noreply, socket |> put_flash(:info, "Saved.") |> reload()}
+      {:error, changeset} -> {:noreply, assign(socket, :details_form, to_form(changeset))}
+    end
+  end
+
+  # Saves the bio as typed, then lets the coach read it in the background.
+  def handle_event("import_from_bio", _params, socket) do
+    bio = socket.assigns.details_form[:bio].value
+
+    case Profiles.update_profile(socket.assigns.profile, %{bio: bio}) do
+      {:ok, profile} ->
+        {:noreply,
+         socket
+         |> assign(:importing, true)
+         |> assign(:import_notice, nil)
+         |> start_async(:import_bio, fn -> Learning.import_skills_from_bio(profile) end)}
+
+      {:error, changeset} ->
+        {:noreply, assign(socket, :details_form, to_form(changeset))}
+    end
+  end
+
   def handle_event("add_skill", %{"skill" => params}, socket) do
     case Learning.put_skill(socket.assigns.profile, params) do
       {:ok, %{changes: changes}} ->
@@ -265,6 +361,30 @@ defmodule PathfinderWeb.ProfileLive.Show do
       {:error, reason} ->
         {:noreply, put_flash(socket, :error, error_message(reason))}
     end
+  end
+
+  @impl true
+  def handle_async(
+        :import_bio,
+        {:ok, {:ok, %{result: result, added: added, changes: changes}}},
+        socket
+      ) do
+    {:noreply,
+     socket
+     |> assign(:importing, false)
+     |> assign(:import_notice, result)
+     |> assign(:imported, added)
+     |> assign(:changes, goal_changes(socket, changes))
+     |> reload()}
+  end
+
+  def handle_async(:import_bio, {:ok, {:error, reason}}, socket) do
+    {:noreply, socket |> assign(:importing, false) |> put_flash(:error, error_message(reason))}
+  end
+
+  def handle_async(:import_bio, {:exit, _reason}, socket) do
+    {:noreply,
+     socket |> assign(:importing, false) |> put_flash(:error, "The import stopped unexpectedly.")}
   end
 
   # Skill edits only change the path when there is a goal to measure them against.

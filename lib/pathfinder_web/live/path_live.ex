@@ -4,7 +4,7 @@ defmodule PathfinderWeb.PathLive do
 
   import PathfinderWeb.LearnerComponents
 
-  alias Pathfinder.{Paths, Profiles}
+  alias Pathfinder.{Learning, Paths, Profiles}
   alias Pathfinder.Skills.Level
 
   @impl true
@@ -16,7 +16,15 @@ defmodule PathfinderWeb.PathLive do
      |> assign(:page_title, "#{profile.name} · Path")
      |> assign(:profile, profile)
      |> assign(:changes, nil)
+     |> assign(:coach_busy, nil)
+     |> assign(:step_notice, nil)
+     |> assign(:grade, nil)
+     |> assign_answer_form()
      |> load_path()}
+  end
+
+  defp assign_answer_form(socket, answer \\ "") do
+    assign(socket, :answer_form, to_form(%{"answer" => answer}, as: :check))
   end
 
   defp load_path(socket) do
@@ -32,7 +40,7 @@ defmodule PathfinderWeb.PathLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} coach_status={@coach_status}>
       <.learner_nav profile={@profile} active={:path} />
       <.path_changes changes={@changes} />
 
@@ -71,19 +79,90 @@ defmodule PathfinderWeb.PathLive do
               </p>
               <p class="text-base-content/80">{@next_step.done_criteria}</p>
             </div>
+
+            <.coach_notice result={@step_notice} id="step-notice">
+              <%= if @step_notice.source == :agent do %>
+                This step was rewritten for you, building on the skills you already have.
+              <% else %>
+                The step above is the standard version.
+              <% end %>
+            </.coach_notice>
+
+            <div class="rounded-lg border border-base-300 bg-base-100 p-3 space-y-2" id="check">
+              <p class="text-sm font-medium">
+                <.icon name="hero-chat-bubble-left-right-micro" class="size-4 text-accent" />
+                Check yourself: {@next_step.check_question}
+              </p>
+              <.form
+                for={@answer_form}
+                id="answer-form"
+                phx-change="change_answer"
+                phx-submit="check_answer"
+                class="space-y-2"
+              >
+                <.input
+                  field={@answer_form[:answer]}
+                  type="textarea"
+                  rows="3"
+                  placeholder="Answer in your own words. The coach checks it and completes the step if it shows the level."
+                />
+                <button
+                  type="submit"
+                  id="check-answer"
+                  disabled={@coach_busy != nil}
+                  class="btn btn-accent btn-sm"
+                >
+                  <%= if @coach_busy == :grade do %>
+                    <.coach_spinner /> Checking…
+                  <% else %>
+                    <.icon name="hero-sparkles-micro" class="size-4" /> Check my answer
+                  <% end %>
+                </button>
+              </.form>
+              <.coach_notice result={@grade} id="grade-notice">
+                <p class={[
+                  @grade.value.passed == true && "text-success font-medium",
+                  @grade.value.passed == false && "text-warning font-medium"
+                ]}>
+                  {case @grade.value.passed do
+                    true -> "Passed."
+                    false -> "Not yet."
+                    nil -> ""
+                  end}
+                </p>
+                <p>{@grade.value.feedback}</p>
+              </.coach_notice>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <span class="text-sm text-base-content/60">
                 About {@next_step.est_hours} hours · reach {Level.label(@next_step.target_level)}
               </span>
-              <button
-                type="button"
-                id="complete-next"
-                phx-click="complete"
-                phx-value-id={@next_step.id}
-                class="btn btn-primary"
-              >
-                <.icon name="hero-check-micro" class="size-4" /> Mark as done
-              </button>
+              <span class="flex flex-wrap gap-2">
+                <button
+                  :if={@next_step.source == :rules}
+                  type="button"
+                  id="personalise-step"
+                  phx-click="personalise"
+                  phx-value-id={@next_step.id}
+                  disabled={@coach_busy != nil}
+                  class="btn btn-accent btn-soft"
+                >
+                  <%= if @coach_busy == :personalise do %>
+                    <.coach_spinner /> Personalising…
+                  <% else %>
+                    <.icon name="hero-sparkles-micro" class="size-4" /> Personalise with the coach
+                  <% end %>
+                </button>
+                <button
+                  type="button"
+                  id="complete-next"
+                  phx-click="complete"
+                  phx-value-id={@next_step.id}
+                  class="btn btn-primary"
+                >
+                  <.icon name="hero-check-micro" class="size-4" /> Mark as done
+                </button>
+              </span>
             </div>
           </section>
         <% @progress.total > 0 -> %>
@@ -196,10 +275,80 @@ defmodule PathfinderWeb.PathLive do
     end
   end
 
+  def handle_event("personalise", %{"id" => id}, socket) do
+    with {:ok, step} <- own_step(socket, id) do
+      profile = socket.assigns.profile
+
+      {:noreply,
+       socket
+       |> assign(:coach_busy, :personalise)
+       |> assign(:step_notice, nil)
+       |> start_async(:personalise, fn -> Learning.personalise_step(profile, step) end)}
+    end
+  end
+
+  def handle_event("change_answer", %{"check" => %{"answer" => answer}}, socket) do
+    {:noreply, assign_answer_form(socket, answer)}
+  end
+
+  def handle_event("check_answer", %{"check" => %{"answer" => answer}}, socket) do
+    step = socket.assigns.next_step
+
+    {:noreply,
+     socket
+     |> assign(:coach_busy, :grade)
+     |> assign(:grade, nil)
+     |> assign_answer_form(answer)
+     |> start_async(:grade, fn -> Learning.check_answer(step, answer) end)}
+  end
+
   def handle_event("rebuild", _params, socket) do
     case Paths.rebuild_path(socket.assigns.profile) do
       {:ok, %{changes: changes}} -> {:noreply, socket |> assign(:changes, changes) |> load_path()}
       {:error, reason} -> {:noreply, put_flash(socket, :error, error_message(reason))}
     end
+  end
+
+  defp own_step(socket, id) do
+    step = Paths.get_step!(id)
+
+    if step.profile_id == socket.assigns.profile.id,
+      do: {:ok, step},
+      else: {:noreply, put_flash(socket, :error, "That step belongs to another learner.")}
+  end
+
+  @impl true
+  def handle_async(:personalise, {:ok, {:ok, %{result: result}}}, socket) do
+    {:noreply, socket |> assign(:coach_busy, nil) |> assign(:step_notice, result) |> load_path()}
+  end
+
+  def handle_async(:grade, {:ok, {:ok, %{result: result, completed: nil}}}, socket) do
+    {:noreply, socket |> assign(:coach_busy, nil) |> assign(:grade, result)}
+  end
+
+  def handle_async(:grade, {:ok, {:ok, %{completed: done, next: next}}}, socket) do
+    message =
+      case next do
+        nil -> "The coach passed your answer: #{done.title} is done. Path complete!"
+        next -> "The coach passed your answer: #{done.title} is done. Next: #{next.title}."
+      end
+
+    {:noreply,
+     socket
+     |> assign(:coach_busy, nil)
+     |> assign(:grade, nil)
+     |> assign(:step_notice, nil)
+     |> assign_answer_form()
+     |> put_flash(:info, message)
+     |> load_path()}
+  end
+
+  def handle_async(_name, {:ok, {:error, reason}}, socket) do
+    {:noreply, socket |> assign(:coach_busy, nil) |> put_flash(:error, error_message(reason))}
+  end
+
+  def handle_async(_name, {:exit, _reason}, socket) do
+    {:noreply,
+     socket |> assign(:coach_busy, nil) |> put_flash(:error, "The coach stopped unexpectedly.")}
   end
 end

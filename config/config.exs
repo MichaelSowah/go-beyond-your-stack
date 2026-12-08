@@ -11,6 +11,13 @@ config :pathfinder,
   ecto_repos: [Pathfinder.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+# The LLM coach. The API key is read at runtime (config/runtime.exs), never here.
+config :pathfinder, Pathfinder.Coach,
+  model: "claude-opus-5-5",
+  receive_timeout: 40_000,
+  deadline: 60_000,
+  force_failure: false
+
 # Configure the endpoint
 config :pathfinder, PathfinderWeb.Endpoint,
   url: [host: "localhost"],

@@ -30,3 +30,10 @@ config :phoenix_live_view,
 # Sort query params output of verified routes for robust url comparisons
 config :phoenix,
   sort_verified_routes_query_params: true
+
+# The coach talks to a Req.Test stub instead of the real API. Retries are off so
+# failure tests are fast; the retry predicate is unit-tested separately.
+config :pathfinder, Pathfinder.Coach,
+  api_key: "test-key",
+  deadline: 2_000,
+  req_options: [plug: {Req.Test, Pathfinder.Coach.Anthropic}, retry: false]

@@ -110,6 +110,14 @@ defmodule Pathfinder.Paths do
     Map.new(changes, fn {kind, ids} -> {kind, Enum.map(ids, &Map.fetch!(names, &1))} end)
   end
 
+  @doc "Saves the coach's rewrite of a step."
+  @spec update_step_content(Step.t(), map()) :: {:ok, Step.t()} | {:error, Ecto.Changeset.t()}
+  def update_step_content(%Step{} = step, attrs) do
+    step
+    |> Step.coach_changeset(attrs)
+    |> Repo.update()
+  end
+
   @doc """
   Marks a step done and raises the learner's skill to the step's level.
   Returns the completed step and the next pending step, if any.

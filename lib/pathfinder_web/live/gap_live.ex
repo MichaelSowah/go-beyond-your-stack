@@ -17,6 +17,8 @@ defmodule PathfinderWeb.GapLive do
      |> assign(:page_title, "#{profile.name} · Gap")
      |> assign(:profile, profile)
      |> assign(:changes, nil)
+     |> assign(:suggesting, false)
+     |> assign(:suggest_notice, nil)
      |> assign(:skill_names, Enum.map(Skills.list_skills(), & &1.name))
      |> assign_add_form()
      |> load_gap()}
@@ -45,7 +47,7 @@ defmodule PathfinderWeb.GapLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} coach_status={@coach_status}>
       <.learner_nav profile={@profile} active={:gap} />
 
       <%= if @profile.goal_type do %>
@@ -56,6 +58,41 @@ defmodule PathfinderWeb.GapLive do
           <.stat label="Missing" value={@gap_count} id="stat-missing" highlight />
           <.stat label="Estimated hours" value={@gap_hours} id="stat-hours" />
         </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            id="ask-coach"
+            phx-click="ask_coach"
+            disabled={@suggesting}
+            class="btn btn-accent btn-sm"
+          >
+            <%= if @suggesting do %>
+              <.coach_spinner /> The coach is thinking…
+            <% else %>
+              <.icon name="hero-sparkles-micro" class="size-4" />
+              Ask the coach what else this goal needs
+            <% end %>
+          </button>
+          <span class="text-xs text-base-content/60">
+            Skills it adds are marked "suggested by coach" and can be removed like any other.
+          </span>
+        </div>
+        <.coach_notice result={@suggest_notice} id="suggest-notice">
+          <%= cond do %>
+            <% @suggest_notice.source == :fallback -> %>
+              The gap above comes from the skill graph and the goal template only.
+            <% @suggest_notice.value == [] -> %>
+              Nothing to add: the goal already covers what it needs.
+            <% true -> %>
+              <ul class="space-y-1">
+                <li :for={suggestion <- @suggest_notice.value}>
+                  <span class="font-medium">{suggestion.name}</span>
+                  to {Pathfinder.Skills.Level.label(suggestion.target_level)}: {suggestion.reason}
+                </li>
+              </ul>
+          <% end %>
+        </.coach_notice>
 
         <section class="rounded-xl border border-base-300">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-5 py-3">
@@ -228,10 +265,39 @@ defmodule PathfinderWeb.GapLive do
     end
   end
 
+  def handle_event("ask_coach", _params, socket) do
+    profile = socket.assigns.profile
+
+    {:noreply,
+     socket
+     |> assign(:suggesting, true)
+     |> assign(:suggest_notice, nil)
+     |> start_async(:suggest, fn -> Learning.suggest_goal_skills(profile) end)}
+  end
+
   def handle_event("refresh_goal", _params, socket) do
     socket.assigns.profile
     |> Learning.refresh_goal()
     |> after_edit(socket)
+  end
+
+  @impl true
+  def handle_async(:suggest, {:ok, {:ok, %{result: result, changes: changes}}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:suggesting, false)
+     |> assign(:suggest_notice, result)
+     |> assign(:changes, changes)
+     |> load_gap()}
+  end
+
+  def handle_async(:suggest, {:ok, {:error, reason}}, socket) do
+    {:noreply, socket |> assign(:suggesting, false) |> put_flash(:error, error_message(reason))}
+  end
+
+  def handle_async(:suggest, {:exit, _reason}, socket) do
+    {:noreply,
+     socket |> assign(:suggesting, false) |> put_flash(:error, "The coach stopped unexpectedly.")}
   end
 
   defp after_edit({:ok, %{changes: changes}}, socket) do
