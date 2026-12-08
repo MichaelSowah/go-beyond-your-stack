@@ -41,8 +41,12 @@ defmodule Pathfinder.Profiles.Profile do
   def goal_changeset(profile, attrs) do
     profile
     |> cast(attrs, [:goal_type, :goal_target])
-    |> update_change(:goal_target, &String.trim/1)
+    |> update_change(:goal_target, &trim/1)
     |> validate_required([:goal_type, :goal_target])
     |> validate_length(:goal_target, max: 2_000)
   end
+
+  # Clearing a saved target casts "" to nil, so the change can be nil here.
+  defp trim(value) when is_binary(value), do: String.trim(value)
+  defp trim(nil), do: nil
 end

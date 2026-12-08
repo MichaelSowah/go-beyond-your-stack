@@ -96,4 +96,17 @@ defmodule PathfinderWeb.ProfileLiveTest do
 
     assert has_element?(view, "#goal-form .text-error")
   end
+
+  test "changing the type of a saved goal clears its target", %{conn: conn} do
+    profile = profile_with_goal_fixture(:stack, "Elixir")
+    {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+
+    view
+    |> form("#goal-form", profile: %{goal_type: "project", goal_target: "Elixir"})
+    |> render_change()
+
+    assert has_element?(view, "#goal-form textarea[name='profile[goal_target]']")
+    refute has_element?(view, "#goal-form textarea", "Elixir")
+    refute has_element?(view, "#goal-form .text-error")
+  end
 end
