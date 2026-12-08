@@ -35,35 +35,25 @@ defmodule PathfinderWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
+    <header class="border-b border-base-300 bg-base-100/80 backdrop-blur sticky top-0 z-10">
+      <div class="mx-auto max-w-5xl flex items-center justify-between px-4 py-3 sm:px-6">
+        <.link navigate={~p"/"} class="flex items-center gap-2 group" id="home-link">
+          <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content transition group-hover:rotate-6">
+            <.icon name="hero-map" class="size-5" />
+          </span>
+          <span class="font-semibold tracking-tight">Pathfinder</span>
+        </.link>
+        <div class="flex items-center gap-3">
+          <span class="hidden sm:inline text-xs text-base-content/60">
+            Learning paths into an unfamiliar stack
+          </span>
+          <.theme_toggle />
+        </div>
       </div>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
+    <main class="px-4 py-10 sm:px-6">
+      <div class="mx-auto max-w-5xl space-y-6">
         {render_slot(@inner_block)}
       </div>
     </main>

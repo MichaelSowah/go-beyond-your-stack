@@ -113,6 +113,20 @@ The first command should list the commits for that decision. The second should s
 
 ---
 
+### D6. Three LiveView screens over one use-case module
+
+- **When:** day 5
+- **Area:** interface, architecture
+- **Context:** The demo has to show all five capabilities in under three minutes, and every edit (skills, goal, gap) must keep the path in sync and explain what changed.
+- **Options considered:** one big LiveView with tabs in assigns; one LiveView per screen calling the contexts directly; one LiveView per screen calling a small use-case module.
+- **Choice:** `ProfileLive.Index`, `ProfileLive.Show` (skills and goal), `GapLive` and `PathLive`, each thin, all calling `Pathfinder.Learning`. Every `Learning` function changes one thing, rebuilds the path and returns the path diff, which a shared `path_changes` component shows.
+- **Why:** "change something, rebuild, report the diff" lives in one place instead of in three LiveViews, and the LLM coach can plug into the same functions later. Separate LiveViews keep each screen small and give each its own URL for the video. Collections use streams, as the Phoenix 1.8 guidelines require. Trade-off: some reloading of data after each event instead of fine-grained updates, which is fine at this size.
+- **Agent's role:** Claude Code built the screens and LiveView tests, then clicked through the flow in a browser (create learner, add skill, set role goal, remove a skill, finish a step) to check it.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
+---
+
 ## Anything else
 
 I started building on the last day, so this log covers one long session rather than five days. Decisions are logged when they are made, not reconstructed at the end.
