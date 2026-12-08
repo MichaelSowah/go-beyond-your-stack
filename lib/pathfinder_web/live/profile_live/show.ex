@@ -334,9 +334,11 @@ defmodule PathfinderWeb.ProfileLive.Show do
 
   def handle_event("validate_goal", %{"profile" => params}, socket) do
     # Switching the goal type clears the target, since a role key is not a stack name.
+    # The cleared field is marked unused so its "can't be blank" error waits until
+    # the learner types in it or submits.
     params =
       if params["goal_type"] != goal_type(socket.assigns.goal_form),
-        do: Map.put(params, "goal_target", ""),
+        do: Map.merge(params, %{"goal_target" => "", "_unused_goal_target" => ""}),
         else: params
 
     form =

@@ -83,4 +83,17 @@ defmodule PathfinderWeb.ProfileLiveTest do
     view |> form("#goal-form", profile: %{goal_type: "role"}) |> render_change()
     assert has_element?(view, "#goal-form select[name='profile[goal_target]']")
   end
+
+  test "the goal target only shows an error once it is used", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/profiles/#{profile_fixture()}")
+
+    view |> form("#goal-form", profile: %{goal_type: "stack"}) |> render_change()
+    refute has_element?(view, "#goal-form .text-error")
+
+    view
+    |> form("#goal-form", profile: %{goal_type: "stack", goal_target: " "})
+    |> render_change()
+
+    assert has_element?(view, "#goal-form .text-error")
+  end
 end
