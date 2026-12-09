@@ -53,7 +53,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** LiveView gives an interactive UI with almost no JavaScript, and its state → re-render model is close to Flutter's, so the demo UI is cheap. The Phoenix generators produce idiomatic structure (contexts, schemas, tests), which matters because idiomatic code is judged. OTP makes the "LLM call fails" case natural to handle (timeouts, supervised tasks, `{:ok, _}`/`{:error, _}` with fallbacks). Trade-off: I accept learning a new runtime and functional style overnight, and I give up Rust's compiler as a safety net.
 - **Agent's role:** I asked Claude Code to read the starter repo and my hackathon dashboard and propose a plan. It compared Rust and Elixir for UI cost, idiomatic scoring and LLM failure handling and recommended Elixir; I agreed.
 - **Commits:** `a3fcd51`
-- **Looking back:** _to fill in at the end_
+- **Looking back:** It paid off. LiveView made the screens quick to build, and supervised tasks with `start_async` made the coach's timeouts and fallbacks straightforward. The cost was small idiom traps I wouldn't hit in Dart: Ecto turns a blank field into `nil`, which crashed `String.trim/1` (`4caa2e0`), and colocated hook names only expand in literal attributes (`721d65d`). I would choose Elixir again.
 
 ---
 
@@ -67,7 +67,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** SQLite means `mix setup` is enough to run the app, with no database server. The full generator gives LiveView, core components, tests and the Phoenix `AGENTS.md` usage rules for the coding agent. Mailer, LiveDashboard and Gettext are not needed for the five capabilities. Trade-off: SQLite has weaker concurrency than Postgres, which doesn't matter for a single-user local service.
 - **Agent's role:** Claude Code installed Elixir and the Phoenix generator and ran it. I chose to keep the generated `AGENTS.md` and added a project `CLAUDE.md` that includes it, plus the hackathon rules (no secrets, decision trailers, no history rewrites).
 - **Commits:** `a3fcd51`
-- **Looking back:** _to fill in at the end_
+- **Looking back:** `mix setup` really is the whole install, which keeps the README short. Two lessons: the test database must stay unseeded (running `ecto.reset` in the test env broke the import tests), and a hand-named migration timestamp sorted before the earlier ones until I renamed it. The generated `AGENTS.md` rules caught several mistakes before they reached the browser.
 
 ---
 
@@ -81,7 +81,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** profiles, goals and path steps can all reference one table with real foreign keys, and custom skills behave exactly like graph skills. The import is idempotent and rejects bad entries or unknown parents. Trade-off: the graph must be seeded (`mix setup` does it) and test cases import it explicitly.
 - **Agent's role:** Claude Code proposed the design and wrote the schema, import and tests. I checked that the import uses the starter file unchanged.
 - **Commits:** `3c234f9`
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Right call. Custom skills go through the same gap and path code as graph skills, with no special cases. The weak spot is the graph itself: it has no Elixir or Rust at all, so a goal like "learn Elixir" starts from a single custom skill, and the gap stays small unless the learner or the coach adds skills.
 
 ---
 
@@ -95,7 +95,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the user's edits survive a goal change (manual rows stay, removed skills stay removed), and the gap is explainable ("Node.js is a prerequisite of Next.js"). This rule-based path is also the fallback when the LLM is down; the LLM will add requirements with `source: agent` rather than replace this logic. Trade-off: project goals only find skills named in the text until the LLM is added.
 - **Agent's role:** Claude Code designed the requirement model and wrote the modules and tests. I set the goal types (role, stack, project) from the challenge brief.
 - **Commits:** `a0dfc9e`
-- **Looking back:** _to fill in at the end_
+- **Looking back:** This is what makes the demo's "remove TypeScript, then restore it" work: the removal survives rebuilds and comes back cleanly. Keeping the source on each row also gave the gap screen its "goal", "prerequisite" and "added by you" badges for free. Project goals are still weak without the LLM, since the rules only find skills named in the text.
 
 ---
 
@@ -109,7 +109,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** one rebuild function covers every kind of change, and its diff is exactly what the UI needs to explain the change. Kept steps keep their text, so LLM-written content is not thrown away by a reorder. Planning and diffing are pure (`Paths.Planner`) and unit-tested. Trade-off: one step per skill is coarse; a skill that needs a big jump is a single long step.
 - **Agent's role:** Claude Code wrote the planner, the rebuild and the tests. I chose that finishing a step should update the profile's skill level.
 - **Commits:** `e201560`
-- **Looking back:** _to fill in at the end_
+- **Looking back:** It held up. Restoring a skill keeps finished steps done and slots the new step in at the right place, and the diff is exactly what the screen shows. One step per skill is still coarse: a jump from nothing to Advanced is one long step. Splitting big jumps into levels would be the next change.
 
 ---
 
@@ -123,7 +123,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** "change something, rebuild, report the diff" lives in one place instead of in three LiveViews, and the LLM coach can plug into the same functions later. Separate LiveViews keep each screen small and give each its own URL for the video. Collections use streams, as the Phoenix 1.8 guidelines require. Trade-off: some reloading of data after each event instead of fine-grained updates, which is fine at this size.
 - **Agent's role:** Claude Code built the screens and LiveView tests, then clicked through the flow in a browser (create learner, add skill, set role goal, remove a skill, finish a step) to check it.
 - **Commits:** `f08f79f`
-- **Looking back:** _to fill in at the end_
+- **Looking back:** Routing every change through `Learning` meant the coach plugged into the same functions with no new plumbing. Most bugs were in forms, not logic: the skill form lost typed values on an add (`bdbf096`), the goal target showed an error before it was used, and pop-ups covered the header and the gap's Add button (`892a4b9`, `721d65d`). The LiveView tests passed through all of these; clicking through in a real browser is what found them.
 
 ---
 
@@ -137,7 +137,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** narrow features have outputs that can be checked, so a bad answer is caught instead of shown, and each has an obvious fallback. Raw HTTP through Req is what the Phoenix guidelines prefer and keeps the client to one small module; tests stub it with `Req.Test`, so the real request and error handling run in tests. Supervised tasks and `start_async` are the OTP way to keep a slow call away from the LiveView. Trade-off: no conversation with the coach, and grading by an LLM can be wrong, so a failed grade only gives feedback and the learner can still mark the step done.
 - **Agent's role:** Claude Code read the Claude API reference, wrote the client, the four features, the screens and the tests with a stubbed API, and checked the outage path in the browser.
 - **Commits:** `bdbf096`
-- **Looking back:** _to fill in at the end_
+- **Looking back:** The fallback side is solid: every feature degrades, says why, and the header switch shows it live. But I chose not to buy API credits, so the LLM side has only run against `Req.Test` stubs, never the live API, and the demo shows the fallback only. The rule-based import is crude too: the word "mobile" in a bio adds a "Mobile" skill. With more time I'd test against the real API and log each call's source and latency.
 
 ---
 
