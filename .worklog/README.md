@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | Web UI (Phoenix LiveView) |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Claude Opus 5.5 (`claude-opus-5-5`) via the Anthropic Messages API, called with Req (see D7) |
-| Extensions built, if any | None yet |
+| Extensions built, if any | Custom skills beyond the skill graph: a learner can add a skill the graph lacks (like Elixir), and it works in goals, gaps and paths like any other (shown at 0:35 in the video) |
 
 ## Decisions
 

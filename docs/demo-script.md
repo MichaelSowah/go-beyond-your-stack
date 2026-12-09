@@ -20,7 +20,7 @@ script says so on screen.
 |---|---|---|
 | 0:00–0:15 | **Learners** page. | "I'm a Flutter and Dart developer. My hackathon distance was Far, so I built this in Elixir: Phoenix LiveView with Ecto and SQLite. Pathfinder turns where you are and where you want to go into a learning path." |
 | 0:15–0:35 | Name **Alex Morgan**, paste the bio, **Create learner**. On the profile, click **Import my skills with the coach**. The notice reads "Coach unavailable (no ANTHROPIC_API_KEY is set), so this uses the built-in rules" and adds Flutter, Dart, JavaScript, Git and Docker. | "First, the skill profile. The coach reads the bio. There's no API key in this recording, so the rule-based fallback did the import, and the screen says so." |
-| 0:35–0:50 | In **Skills you have**: type **Flutter**, pick **5 · Expert**, years **6**, **Add or update skill**. The form resets. | "Each skill has a level and years of experience, and I can edit any of them." |
+| 0:35–0:50 | In **Skills you have**: type **Elixir**, pick **2 · Beginner**, years **0**, **Add or update skill**. It appears with a **custom** badge and "New to it", and the form resets. | "Each skill has a level and years of experience. Elixir isn't in the skill graph, so it's added as a custom skill: that's my extension, and it's what lets a goal like 'learn Elixir' work." |
 | 0:50–1:00 | **Your goal**: **A role**, then **Backend developer (Node.js)**, then **Save goal and find my gap**. | "My goal: a Node.js backend role." |
 | 1:00–1:20 | **Gap** screen. Point at the stats: **11** skills needed, **10** missing, about **240** hours. Point at the **goal** and **prerequisite** badges, and Docker's green tick. | "Gap analysis starts from skills.json. The role lists its skills, and their parent skills come in as prerequisites: API before REST API, SQL before PostgreSQL. Docker is already covered." |
 | 1:20–1:40 | **Remove** on TypeScript: missing drops to **9**, and the box says "Your path changed". Then **Add a skill to this goal**: **GraphQL**, **2 · Beginner**, **Add**. It shows "+ GraphQL" and the "added by you" badge. | "I can remove skills I don't want and add ones I do. Every change rebuilds the path and says what changed." |
@@ -32,6 +32,6 @@ script says so on screen.
 
 ## If you run long
 
-- Cut the Flutter edit (0:35–0:50); the import already shows the profile.
+- Shorten the Elixir voice-over to "Elixir isn't in the graph, so it's added as a custom skill." Don't cut the step: it shows the extension.
 - Shorten the gap voice-over to the prerequisite sentence.
 - Do not cut 2:15–2:30 (the path change) or 2:30–2:55 (the failure): they are scored.
