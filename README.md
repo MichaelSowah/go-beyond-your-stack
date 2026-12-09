@@ -100,6 +100,7 @@ Business logic lives in contexts and pure modules; LiveViews only handle events 
 
 - [`.worklog/README.md`](.worklog/README.md): the decision log. Each decision (`D1`, `D2`, …) is linked to its commits with a `Decision:` trailer.
 - [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md): the coding agent's configuration. `CLAUDE.md` holds the project rules (no secrets, decision trailers, no history rewrites); `AGENTS.md` is the Phoenix usage guide from the generator.
+- [`.worklog/sessions/`](.worklog/sessions): the Claude Code session log, cleaned of personal data by [`scripts/clean_session_log.exs`](scripts/clean_session_log.exs).
 - [`docs/`](docs): the challenge brief, the stack tiers table and the demo script.
 - [`priv/skills.json`](priv/skills.json): the challenge's skill graph, unchanged from the starter kit.
 
