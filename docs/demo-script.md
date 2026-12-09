@@ -35,3 +35,28 @@ script says so on screen.
 - Shorten the Elixir voice-over to "Elixir isn't in the graph, so it's added as a custom skill." Don't cut the step: it shows the extension.
 - Shorten the gap voice-over to the prerequisite sentence.
 - Do not cut 2:15–2:30 (the path change) or 2:30–2:55 (the failure): they are scored.
+
+## Recorded version (captions, no voice-over)
+
+The submitted video is silent, with on-screen captions instead of a voice-over. The organisers
+confirmed that a voice-over is not required. A Playwright script drove the real app through the steps
+above on a freshly reset database, with no API key, and recorded it at 1280×720 (2:29). These are the captions:
+
+| Time | Caption |
+|---|---|
+| 0:00 | Turns your skills and a goal into an ordered learning path. Built in Elixir (Phoenix LiveView, Ecto, SQLite): a "far" stack for a Flutter developer. |
+| 0:09 | **1 · Skill profile.** Create a learner with a short bio. |
+| 0:19 | The coach reads skills from the bio. There is no API key in this recording, so the rule-based fallback did it, and the screen says so. |
+| 0:28 | Each skill has a level (1–5) and years. Elixir is not in the skill graph, so it is added as a custom skill: the extension. |
+| 0:42 | The goal can be a role, a new stack or a project. Here: a Node.js backend role. |
+| 0:48 | **2 · Gap analysis.** Starts from skills.json: the role's skills, plus their parent skills as prerequisites (API before REST API, SQL before PostgreSQL). |
+| 0:58 | Docker is already covered. The learner can remove skills they do not want... |
+| 1:05 | ...and add skills to the goal. Every change rebuilds the path and lists what changed. |
+| 1:20 | **3 · Learning path.** Ordered steps, parents before children, each with hours, a "done when" line and a check question. |
+| 1:33 | **4 · Progress check.** Mark the step done: the skill level goes up and the next step is named. |
+| 1:41 | Now the path changes: restore TypeScript on the Gap page... |
+| 1:50 | ...finished steps stay done, and TypeScript slots in as step 2. |
+| 1:57 | **5 · Agent feature.** With an API key, Claude reads bios, suggests skills, rewrites steps and grades answers. Every call has a deadline and retries, and its output is checked against the skill graph. |
+| 2:08 | Simulate an LLM outage from the header... |
+| 2:12 | ...and ask the coach to personalise this step: it falls back to the rules and tells the learner why. |
+| 2:23 | The code, the decision log and the cleaned agent session logs are in the repository. Thanks for watching! |
